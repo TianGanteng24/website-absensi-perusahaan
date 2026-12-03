@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengajuan Izin / Cuti / Sakit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="[https://cdn.jsdelivr.net/npm/sweetalert2@11](https://cdn.jsdelivr.net/npm/sweetalert2@11)"></script>
+</head>
+<body class="bg-slate-100 min-h-screen p-4">
+    <div class="max-w-2xl mx-auto space-y-6">
+        <div class="flex justify-between items-center bg-slate-900 text-white p-4 rounded-2xl">
+            <span class="font-bold">Izin, Cuti & Sakit</span>
+            <div class="space-x-3 text-xs">
+                <a href="/user/dashboard" class="underline">Absen</a>
+                <a href="/user/profile" class="underline">Profil</a>
+                <a href="/logout" class="bg-red-600 px-2.5 py-1 rounded">Keluar</a>
+            </div>
+        </div>
+
+        <form action="/user/leaves" method="POST" enctype="multipart/form-data" class="bg-white p-6 rounded-2xl shadow-sm space-y-4 text-sm">
+            <h2 class="font-bold text-lg">Ajukan Permohonan</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block font-medium mb-1">Jenis</label>
+                    <select name="type" class="w-full border rounded-lg px-3 py-2">
+                        <option value="Izin">Izin</option>
+                        <option value="Cuti">Cuti</option>
+                        <option value="Sakit">Sakit</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">Tanggal Mulai</label>
+                    <input type="date" name="start_date" required class="w-full border rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">Tanggal Selesai</label>
+                    <input type="date" name="end_date" required class="w-full border rounded-lg px-3 py-2">
+                </div>
+            </div>
+            <div>
+                <label class="block font-medium mb-1">Keterangan / Alasan</label>
+                <textarea name="reason" rows="3" required class="w-full border rounded-lg px-3 py-2"></textarea>
+            </div>
+            <div>
+                <label class="block font-medium mb-1">Lampiran (Surat Dokter / Bukti, Opsional)</label>
+                <input type="file" name="attachment" accept=".jpg,.jpeg,.png,.pdf" class="w-full text-xs">
+            </div>
+            <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-lg">
+                Kirim Pengajuan
+            </button>
+        </form>
+
+        <div class="space-y-3">
+            <% leaves.forEach(lv => { %>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex justify-between items-start">
+                    <div>
+                        <p class="font-bold text-sm"><%= lv.type %> • <span class="text-slate-500 font-normal"><%= new Date(lv.start_date).toISOString().split('T')[0] %> s/d <%= new Date(lv.end_date).toISOString().split('T')[0] %></span></p>
+                        <p class="text-xs text-slate-600 mt-1"><%= lv.reason %></p>
+                        <% if (lv.admin_note) { %>
+                            <p class="text-xs text-blue-600 mt-1">Catatan Admin: <%= lv.admin_note %></p>
+                        <% } %>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold <%= lv.status === 'Disetujui' ? 'bg-emerald-100 text-emerald-700' : (lv.status === 'Ditolak' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700') %>">
+                        <%= lv.status %>
+                    </span>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+</body>
+</html>

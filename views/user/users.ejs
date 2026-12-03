@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil & Keamanan Akun - PT Kalinda Sukses Abadi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen pb-10">
+    <!-- Top Header -->
+    <header class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-6 rounded-b-3xl shadow-lg">
+        <div class="max-w-xl mx-auto flex justify-between items-center gap-3">
+            <div>
+                <p class="text-xs text-orange-400 font-semibold uppercase tracking-wider">PT Kalinda Sukses Abadi</p>
+                <h1 class="text-xl font-bold mt-0.5">Profil & Keamanan Akun</h1>
+                <p class="text-xs text-slate-300 mt-0.5"><%= profile.nip %> • <%= profile.position %></p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-medium shrink-0">
+                <a href="/user/dashboard" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition">Absen</a>
+                <a href="/user/leaves" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition">Izin/Cuti</a>
+                <a href="/logout" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg transition">Keluar</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-xl mx-auto px-4 -mt-4 space-y-6">
+        <!-- Notifikasi -->
+        <% if (message) { %>
+            <div class="bg-emerald-50 border border-emerald-200 border-l-4 border-l-emerald-500 text-emerald-800 p-4 rounded-xl text-sm shadow-sm">
+                ✅ <%= message %>
+            </div>
+        <% } %>
+        <% if (error) { %>
+            <div class="bg-red-50 border border-red-200 border-l-4 border-l-red-500 text-red-800 p-4 rounded-xl text-sm shadow-sm">
+                ⚠️ <%= error %>
+            </div>
+        <% } %>
+
+        <!-- Edit Profil -->
+        <form action="/user/profile" method="POST" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4 text-sm">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 class="font-bold text-base text-slate-800">Informasi Profil</h2>
+                <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-100 text-orange-700">
+                    <%= profile.department %>
+                </span>
+            </div>
+
+            <div>
+                <label class="block font-medium text-slate-700 mb-1">NIP & Jabatan</label>
+                <input type="text" disabled
+                    value="<%= profile.nip %> • <%= profile.position %> (<%= profile.department %>)"
+                    class="w-full border border-slate-200 rounded-xl px-3.5 py-2.5 bg-slate-100 text-slate-500 cursor-not-allowed">
+            </div>
+
+            <div>
+                <label class="block font-medium text-slate-700 mb-1">Nama Lengkap</label>
+                <input type="text" name="name" value="<%= profile.name %>" required
+                    class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none">
+            </div>
+
+            <div>
+                <label class="block font-medium text-slate-700 mb-1">Email Perusahaan</label>
+                <input type="email" name="email" value="<%= profile.email %>" required
+                    class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none">
+            </div>
+
+            <button type="submit"
+                class="w-full bg-orange-600 hover:bg-orange-700 active:scale-[0.99] text-white font-semibold py-2.5 rounded-xl shadow transition">
+                Simpan Perubahan Profil
+            </button>
+        </form>
+
+        <!-- Ganti Password -->
+        <form action="/user/change-password" method="POST" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 space-y-4 text-sm">
+            <div class="border-b border-slate-100 pb-3">
+                <h2 class="font-bold text-base text-slate-800">Ganti Password</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Gunakan minimal 6 karakter kombinasi yang aman.</p>
+            </div>
+
+            <div>
+                <label class="block font-medium text-slate-700 mb-1">Password Saat Ini</label>
+                <input type="password" name="current_password" required placeholder="••••••••"
+                    class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-slate-800 focus:border-slate-800 outline-none">
+            </div>
+
+            <div>
+                <label class="block font-medium text-slate-700 mb-1">Password Baru</label>
+                <input type="password" name="new_password" required minlength="6" placeholder="Minimal 6 karakter"
+                    class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 focus:ring-2 focus:ring-slate-800 focus:border-slate-800 outline-none">
+            </div>
+
+            <button type="submit"
+                class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold py-2.5 rounded-xl shadow transition">
+                Update Password
+            </button>
+        </form>
+    </main>
+</body>
+</html>

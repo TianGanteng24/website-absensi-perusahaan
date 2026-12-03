@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Pengaturan Lokasi & Jam Kerja - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <nav class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center shadow">
+        <div class="flex items-center space-x-3">
+            <span class="bg-orange-500 px-2.5 py-1 rounded font-bold">KSA</span>
+            <span class="font-semibold text-lg">Admin Presensi</span>
+        </div>
+        <div class="space-x-6 text-sm font-medium">
+            <a href="/admin/dashboard" class="hover:text-orange-400">Dashboard</a>
+            <a href="/admin/users" class="hover:text-orange-400">Data Karyawan</a>
+            <a href="/admin/settings" class="text-orange-400">Lokasi & Jam Kerja</a>
+            <a href="/logout" class="bg-red-600 px-3 py-1.5 rounded hover:bg-red-700">Logout</a>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto p-6">
+        <% if (success) { %>
+            <div class="bg-emerald-100 border-l-4 border-emerald-500 text-emerald-800 p-4 rounded mb-6">
+                Pengaturan titik koordinat dan jam kerja berhasil diperbarui!
+            </div>
+        <% } %>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <form action="/admin/settings" method="POST" class="space-y-4">
+                <h2 class="font-bold text-lg border-b pb-2">Konfigurasi Absensi Kantor</h2>
+                
+                <div>
+                    <label class="block text-sm font-medium mb-1">Nama Lokasi / Kantor</label>
+                    <input type="text" name="office_name" value="<%= settings.office_name %>" required class="w-full border rounded-lg px-3 py-2">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Jam Masuk (Batas Tepat Waktu)</label>
+                        <input type="time" name="clock_in_time" value="<%= settings.clock_in_time.slice(0,5) %>" required class="w-full border rounded-lg px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Jam Pulang</label>
+                        <input type="time" name="clock_out_time" value="<%= settings.clock_out_time.slice(0,5) %>" required class="w-full border rounded-lg px-3 py-2">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Latitude</label>
+                        <input type="text" id="lat" name="latitude" value="<%= settings.latitude %>" required class="w-full border rounded-lg px-3 py-2 bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Longitude</label>
+                        <input type="text" id="lng" name="longitude" value="<%= settings.longitude %>" required class="w-full border rounded-lg px-3 py-2 bg-slate-50">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1">Radius Toleransi Absen (Meter)</label>
+                    <input type="number" id="radius" name="radius_meters" value="<%= settings.radius_meters %>" required class="w-full border rounded-lg px-3 py-2">
+                </div>
+
+                <button type="button" onclick="getCurrentLocation()" class="w-full bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-lg text-sm font-medium">
+                    📍 Gunakan Lokasi GPS Saya Saat Ini
+                </button>
+
+                <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-lg shadow">
+                    Simpan Perubahan
+                </button>
+            </form>
+
+            <div>
+                <p class="text-sm font-medium mb-2">Klik pada peta untuk memindahkan titik pusat absen:</p>
+                <div id="map" class="w-full h-96 rounded-xl border border-slate-300 z-0"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let initLat = parseFloat("<%= settings.latitude %>");
+        let initLng = parseFloat("<%= settings.longitude %>");
+        let initRad = parseInt("<%= settings.radius_meters %>");
+
+        const map = L.map('map').setView([initLat, initLng], 17);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        let marker = L.marker([initLat, initLng], { draggable: true }).addTo(map);
+        let circle = L.circle([initLat, initLng], { radius: initRad, color: '#ea580c' }).addTo(map);
+
+        function updateCoords(lat, lng) {
+            document.getElementById('lat').value = lat.toFixed(8);
+            document.getElementById('lng').value = lng.toFixed(8);
+            marker.setLatLng([lat, lng]);
+            circle.setLatLng([lat, lng]);
+        }
+
+        map.on('click', (e) => updateCoords(e.latlng.lat, e.latlng.lng));
+        marker.on('dragend', () => {
+            const pos = marker.getLatLng();
+            updateCoords(pos.lat, pos.lng);
+        });
+
+        function getCurrentLocation() {
+            navigator.geolocation.getCurrentPosition((pos) => {
+                const { latitude, longitude } = pos.coords;
+                map.setView([latitude, longitude], 18);
+                updateCoords(latitude, longitude);
+            }, () => alert('Gagal mengambil lokasi GPS browser.'));
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Kelola Karyawan - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <nav class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center shadow">
+        <div class="flex items-center space-x-3">
+            <span class="bg-orange-500 px-2.5 py-1 rounded font-bold">KSA</span>
+            <span class="font-semibold text-lg">Admin Presensi</span>
+        </div>
+        <div class="space-x-6 text-sm font-medium">
+            <a href="/admin/dashboard" class="hover:text-orange-400">Dashboard</a>
+            <a href="/admin/users" class="text-orange-400">Data Karyawan</a>
+            <a href="/admin/settings" class="hover:text-orange-400">Lokasi & Jam Kerja</a>
+            <a href="/logout" class="bg-red-600 px-3 py-1.5 rounded hover:bg-red-700">Logout</a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Form Tambah User Baru -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 h-fit">
+            <h2 class="font-bold text-lg mb-4">Tambah Karyawan Baru</h2>
+            <form action="/admin/users" method="POST" class="space-y-4 text-sm">
+                <div>
+                    <label class="block font-medium mb-1">NIP</label>
+                    <input type="text" name="nip" required placeholder="KSA-036" class="w-full border rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">Nama Lengkap</label>
+                    <input type="text" name="name" required placeholder="Nama Karyawan" class="w-full border rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">Jabatan</label>
+                    <input type="text" name="position" required placeholder="Contoh: Project Engineer" class="w-full border rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">Departemen</label>
+                    <select name="department" class="w-full border rounded-lg px-3 py-2">
+                        <option>Direksi</option>
+                        <option>Sales</option>
+                        <option>Marketing</option>
+                        <option>Presales</option>
+                        <option>Project & Service</option>
+                        <option>Logistic</option>
+                        <option>Workshop</option>
+                        <option>HSE</option>
+                        <option>SCM</option>
+                        <option>Finance</option>
+                        <option>IT</option>
+                        <option>HR & GA</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">Email</label>
+                    <input type="email" name="email" required placeholder="user@kalinda.co.id" class="w-full border rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">Password</label>
+                    <input type="password" name="password" required value="123456" class="w-full border rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block font-medium mb-1">Role</label>
+                    <select name="role" class="w-full border rounded-lg px-3 py-2">
+                        <option value="user">User (Karyawan)</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-semibold py-2.5 rounded-lg">
+                    Simpan Karyawan
+                </button>
+            </form>
+        </div>
+
+        <!-- Daftar Karyawan -->
+        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200">
+                <h2 class="font-bold text-lg">Daftar Karyawan PT Kalinda Sukses Abadi (<%= users.length %>)</h2>
+            </div>
+            <div class="overflow-x-auto max-h-[650px]">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead class="bg-slate-100 text-slate-600 text-xs uppercase sticky top-0">
+                        <tr>
+                            <th class="p-3">NIP</th>
+                            <th class="p-3">Nama & Jabatan</th>
+                            <th class="p-3">Departemen</th>
+                            <th class="p-3">Role</th>
+                            <th class="p-3">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        <% users.forEach(u => { %>
+                            <tr class="hover:bg-slate-50">
+                                <td class="p-3 font-mono text-xs"><%= u.nip %></td>
+                                <td class="p-3">
+                                    <div class="font-semibold"><%= u.name %></div>
+                                    <div class="text-xs text-slate-500"><%= u.position %> • <%= u.email %></div>
+                                </td>
+                                <td class="p-3"><%= u.department %></td>
+                                <td class="p-3">
+                                    <span class="px-2 py-0.5 rounded text-xs font-semibold <%= u.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-700' %>">
+                                        <%= u.role %>
+                                    </span>
+                                </td>
+                                <td class="p-3">
+                                    <form action="/admin/users/delete/<%= u.id %>" method="POST" onsubmit="return confirm('Hapus user ini?')">
+                                        <button class="text-red-600 hover:underline text-xs font-medium">Hapus</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

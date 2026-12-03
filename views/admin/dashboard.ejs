@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard - PT Kalinda Sukses Abadi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <!-- Navbar -->
+    <nav class="bg-slate-900 text-white px-6 py-4 flex justify-between items-center shadow">
+        <div class="flex items-center space-x-3">
+            <span class="bg-orange-500 px-2.5 py-1 rounded font-bold">KSA</span>
+            <span class="font-semibold text-lg">Admin Presensi</span>
+        </div>
+        <div class="space-x-6 text-sm font-medium">
+            <a href="/admin/dashboard" class="text-orange-400">Dashboard</a>
+            <a href="/admin/users" class="hover:text-orange-400">Data Karyawan</a>
+            <a href="/admin/settings" class="hover:text-orange-400">Lokasi & Jam Kerja</a>
+            <a href="/logout" class="bg-red-600 px-3 py-1.5 rounded hover:bg-red-700">Logout</a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto p-6">
+        <!-- Ringkasan Statistik -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs text-slate-500 uppercase font-semibold">Total Karyawan</p>
+                <p class="text-3xl font-bold text-slate-800 mt-1"><%= totalUsers %></p>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs text-slate-500 uppercase font-semibold">Hadir Hari Ini (<%= today %>)</p>
+                <p class="text-3xl font-bold text-emerald-600 mt-1"><%= attendances.length %></p>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs text-slate-500 uppercase font-semibold">Jam Masuk / Pulang</p>
+                <p class="text-xl font-bold text-orange-600 mt-2"><%= settings.clock_in_time.slice(0,5) %> - <%= settings.clock_out_time.slice(0,5) %></p>
+            </div>
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+                <p class="text-xs text-slate-500 uppercase font-semibold">Radius Absensi</p>
+                <p class="text-xl font-bold text-blue-600 mt-2"><%= settings.radius_meters %> Meter</p>
+            </div>
+        </div>
+
+        <!-- Tabel Log Absensi -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h2 class="font-bold text-lg">Log Kehadiran Hari Ini</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <form action="/admin/export/excel" method="GET" class="flex items-center gap-2">
+                    <input type="month" name="month" value="<%= new Date().toISOString().slice(0,7) %>" class="border rounded-lg px-2.5 py-1.5 text-xs">
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
+                        Export Excel
+                    </button>
+                    <button formaction="/admin/export/pdf" type="submit" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">
+                        Export PDF
+                    </button>
+                </form>
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-slate-100 text-slate-600 text-xs uppercase">
+                        <tr>
+                            <th class="p-4">NIP</th>
+                            <th class="p-4">Foto Masuk / Pulang</th>
+                            <th class="p-4">Nama & Jabatan</th>
+                            <th class="p-4">Departemen</th>
+                            <th class="p-4">Jam Masuk</th>
+                            <th class="p-4">Jam Pulang</th>
+                            <th class="p-4">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 text-sm">
+                        <% if (attendances.length === 0) { %>
+                            <tr><td colspan="6" class="p-6 text-center text-slate-400">Belum ada karyawan yang melakukan absensi hari ini.</td></tr>
+                        <% } %>
+                        <% attendances.forEach(row => { %>
+                            <tr class="hover:bg-slate-50">
+                                <td class="p-4 font-mono text-xs"><%= row.nip %></td>
+                                <td class="p-4">
+                                    <div class="font-semibold text-slate-800"><%= row.name %></div>
+                                    <div class="text-xs text-slate-500"><%= row.position %></div>
+                                </td>
+                                <td class="p-4"><%= row.department %></td>
+                                <td class="p-4 font-medium text-emerald-600"><%= row.clock_in || '-' %></td>
+                                <td class="p-4 font-medium text-blue-600"><%= row.clock_out || '-' %></td>
+                                <td class="p-4">
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold <%= row.status === 'Tepat Waktu' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' %>">
+                                        <%= row.status %>
+                                    </span>
+                                </td>
+                                <!-- Di dalam <tbody> -->
+                                <td class="p-4">
+                                    <div class="flex items-center gap-2">
+                                        <% if (row.photo_in) { %>
+                                            <a href="<%= row.photo_in %>" target="_blank" title="Foto Masuk">
+                                                <img src="<%= row.photo_in %>" alt="Masuk" class="w-10 h-10 rounded-lg object-cover border border-emerald-300">
+                                            </a>
+                                        <% } %>
+                                        <% if (row.photo_out) { %>
+                                            <a href="<%= row.photo_out %>" target="_blank" title="Foto Pulang">
+                                                <img src="<%= row.photo_out %>" alt="Pulang" class="w-10 h-10 rounded-lg object-cover border border-blue-300">
+                                            </a>
+                                        <% } %>
+                                        <% if (!row.photo_in && !row.photo_out) { %>
+                                            <span class="text-xs text-slate-400">-</span>
+                                        <% } %>
+                                    </div>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presensi Karyawan - PT Kalinda Sukses Abadi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body class="bg-slate-100 min-h-screen pb-10">
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-6 rounded-b-3xl shadow-lg">
+        <div class="max-w-lg mx-auto flex justify-between items-center gap-2">
+            <div>
+                <p class="text-xs text-orange-400 font-semibold uppercase tracking-wider">PT Kalinda Sukses Abadi</p>
+                <h1 class="text-xl font-bold mt-0.5"><%= user.name %></h1>
+                <p class="text-xs text-slate-300"><%= user.position %> • <%= user.department %></p>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+                <a href="/user/leaves" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg">Izin/Cuti</a>
+                <a href="/user/profile" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg">Profil</a>
+                <a href="/logout" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg">Keluar</a>
+            </div>
+        </div>
+
+        <!-- Jam Digital Real-time -->
+        <div class="max-w-lg mx-auto mt-6 bg-white/10 backdrop-blur-md rounded-2xl p-4 text-center border border-white/10">
+            <p id="live-date" class="text-xs text-slate-300"></p>
+            <p id="live-clock" class="text-4xl font-bold tracking-wider my-1 font-mono">00:00:00</p>
+            <p class="text-xs text-orange-300">
+                Jadwal Kantor: <%= settings.clock_in_time.slice(0,5) %> - <%= settings.clock_out_time.slice(0,5) %> (Radius <%= settings.radius_meters %>m)
+            </p>
+        </div>
+    </div>
+
+    <!-- Card Tombol Absensi -->
+    <main class="max-w-lg mx-auto px-4 -mt-4">
+        <div class="bg-white rounded-2xl shadow-md p-6 border border-slate-200">
+            <div id="gps-status" class="text-xs text-center py-2 px-3 rounded-lg bg-blue-50 text-blue-700 mb-4">
+                📡 Mendeteksi koordinat GPS Anda...
+            </div>
+
+            <!-- Blok Kamera Selfie -->
+            <div class="mb-4">
+                <video id="camera-video" autoplay playsinline muted class="w-full h-56 object-cover rounded-xl bg-slate-900 hidden"></video>
+                <canvas id="camera-canvas" class="hidden"></canvas>
+                <img id="photo-preview" class="w-full h-56 object-cover rounded-xl hidden border border-slate-200" alt="Preview Selfie">
+                <div class="flex gap-2 mt-2">
+                    <button id="btn-open-cam" type="button" onclick="startCamera()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-lg text-xs font-semibold">
+                        📷 Buka Kamera
+                    </button>
+                    <button id="btn-capture-photo" type="button" onclick="capturePhoto()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-xs font-semibold">
+                        📸 Ambil Foto
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <button id="btn-in" onclick="kirimAbsen('in')" <%= todayAbsen ? 'disabled' : '' %>
+                    class="py-4 rounded-xl font-bold text-white shadow transition flex flex-col items-center justify-center
+                    <%= todayAbsen ? 'bg-slate-300 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 active:scale-95' %>">
+                    <span class="text-lg">Absen Masuk</span>
+                    <span class="text-xs font-normal mt-1"><%= todayAbsen ? todayAbsen.clock_in : 'Belum Absen' %></span>
+                </button>
+
+                <button id="btn-out" onclick="kirimAbsen('out')" <%= (!todayAbsen || todayAbsen.clock_out) ? 'disabled' : '' %>
+                    class="py-4 rounded-xl font-bold text-white shadow transition flex flex-col items-center justify-center
+                    <%= (!todayAbsen || todayAbsen.clock_out) ? 'bg-slate-300 cursor-not-allowed' : 'bg-orange-600 hover:bg-orange-700 active:scale-95' %>">
+                    <span class="text-lg">Absen Pulang</span>
+                    <span id="btn-out-sub" class="text-xs font-normal mt-1">
+                        <%= (todayAbsen && todayAbsen.clock_out) ? todayAbsen.clock_out : ('Mulai ' + settings.clock_out_time.slice(0,5)) %>
+                    </span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Riwayat Absensi -->
+        <div class="mt-6">
+            <h2 class="font-bold text-slate-700 mb-3 text-sm uppercase tracking-wider">Riwayat Kehadiran Terakhir</h2>
+            <div class="space-y-3">
+                <% history.forEach(item => { %>
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex justify-between items-center">
+                        <div>
+                            <p class="font-semibold text-sm text-slate-800"><%= new Date(item.date).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }) %></p>
+                            <p class="text-xs text-slate-500 mt-0.5">Masuk: <b class="text-emerald-600"><%= item.clock_in %></b> • Pulang: <b class="text-blue-600"><%= item.clock_out || '-' %></b></p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold <%= item.status === 'Tepat Waktu' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' %>">
+                            <%= item.status %>
+                        </span>
+                    </div>
+                <% }) %>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const rawClockOut = "<%= settings.clock_out_time %>";
+        const clockOutLimit = rawClockOut.length === 5 ? `${rawClockOut}:00` : rawClockOut.slice(0, 8);
+        let alreadyClockedIn = <%= todayAbsen ? 'true' : 'false' %>;
+        let alreadyClockedOut = <%= (todayAbsen && todayAbsen.clock_out) ? 'true' : 'false' %>;
+
+        const btnOpenCam = document.getElementById('btn-open-cam');
+        const btnCapturePhoto = document.getElementById('btn-capture-photo');
+
+        let userLat = null, userLng = null;
+        let selfieBlob = null;
+
+        const video = document.getElementById('camera-video');
+        const canvas = document.getElementById('camera-canvas');
+        const preview = document.getElementById('photo-preview');
+
+        function swalAlert(icon, title, text) {
+            return Swal.fire({
+                icon,
+                title,
+                text,
+                confirmButtonColor: '#ea580c'
+            });
+        }
+
+        function stopCameraStream() {
+            if (video && video.srcObject) {
+                video.srcObject.getTracks().forEach((t) => t.stop());
+                video.srcObject = null;
+            }
+        }
+
+        function canUsePhotoNow() {
+            const currentTime = new Date().toTimeString().split(' ')[0];
+            return !alreadyClockedIn || (alreadyClockedIn && !alreadyClockedOut && currentTime >= clockOutLimit);
+        }
+
+        // Ambil koordinat GPS otomatis saat halaman dibuka
+        if (navigator.geolocation) {
+            navigator.geolocation.watchPosition(
+                (pos) => {
+                    userLat = pos.coords.latitude;
+                    userLng = pos.coords.longitude;
+                    const el = document.getElementById('gps-status');
+                    el.className = 'text-xs text-center py-2 px-3 rounded-lg bg-emerald-50 text-emerald-700 mb-4';
+                    el.innerText = `📍 GPS Aktif (${userLat.toFixed(5)}, ${userLng.toFixed(5)})`;
+                },
+                () => {
+                    const el = document.getElementById('gps-status');
+                    el.className = 'text-xs text-center py-2 px-3 rounded-lg bg-red-50 text-red-700 mb-4';
+                    el.innerText = '⚠️ Gagal mengakses lokasi. Izinkan akses GPS di browser Anda.';
+                },
+                { enableHighAccuracy: true }
+            );
+        }
+
+        async function startCamera() {
+            if (!canUsePhotoNow()) {
+                return swalAlert(
+                    'info',
+                    'Fitur Foto Dikunci',
+                    'Tombol foto dinonaktifkan setelah absen masuk dan baru aktif kembali setelah absen pulang.'
+                );
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                return swalAlert(
+                    'error',
+                    'Kamera Tidak Didukung',
+                    'Browser memblokir akses kamera. Gunakan http://localhost atau HTTPS.'
+                );
+            }
+
+            try {
+                stopCameraStream();
+                selfieBlob = null;
+                preview.classList.add('hidden');
+                video.classList.remove('hidden');
+
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user' },
+                    audio: false
+                });
+                video.srcObject = stream;
+                await video.play();
+            } catch (err) {
+                video.classList.add('hidden');
+                swalAlert(
+                    'error',
+                    'Kamera Gagal Dibuka',
+                    'Pastikan izin kamera diizinkan dan tidak sedang dipakai aplikasi lain.'
+                );
+            }
+        }
+
+        function captureCanvasToBlob() {
+            canvas.width = video.videoWidth || 640;
+            canvas.height = video.videoHeight || 480;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+            return fetch(dataUrl).then((res) => res.blob());
+        }
+
+        async function capturePhoto() {
+            if (!canUsePhotoNow()) {
+                return swalAlert(
+                    'info',
+                    'Fitur Foto Dikunci',
+                    'Tombol foto dinonaktifkan setelah absen masuk dan baru aktif kembali setelah absen pulang.'
+                );
+            }
+
+            if (!video.srcObject || video.videoWidth === 0) {
+                return swalAlert('warning', 'Kamera Belum Aktif', 'Klik "Buka Kamera" terlebih dahulu.');
+            }
+            selfieBlob = await captureCanvasToBlob();
+            preview.src = URL.createObjectURL(selfieBlob);
+            preview.classList.remove('hidden');
+            video.classList.add('hidden');
+            stopCameraStream();
+            swalAlert('success', 'Foto Tersimpan', 'Foto selfie siap digunakan untuk absensi.');
+        }
+
+        async function kirimAbsen(type) {
+            if (type === 'out') {
+                const nowTime = new Date().toTimeString().split(' ')[0];
+                if (nowTime < clockOutLimit) {
+                    return swalAlert(
+                        'warning',
+                        'Belum Waktunya Pulang',
+                        `Absen pulang baru dibuka mulai pukul ${clockOutLimit.slice(0, 5)} WIB.`
+                    );
+                }
+            }
+
+            if (!userLat || !userLng) {
+                return swalAlert('warning', 'GPS Belum Siap', 'Menunggu sinyal GPS perangkat Anda. Pastikan GPS aktif.');
+            }
+
+            // Auto-capture jika kamera sedang menyala tapi tombol Ambil Foto belum diklik
+            if (!selfieBlob && video.srcObject && video.videoWidth > 0) {
+                selfieBlob = await captureCanvasToBlob();
+                preview.src = URL.createObjectURL(selfieBlob);
+                preview.classList.remove('hidden');
+                video.classList.add('hidden');
+                stopCameraStream();
+            }
+
+            if (!selfieBlob || selfieBlob.size === 0) {
+                return swalAlert('warning', 'Selfie Wajib Ada', 'Silakan klik "Buka Kamera" dan "Ambil Foto" terlebih dahulu.');
+            }
+
+            const confirmRes = await Swal.fire({
+                icon: 'question',
+                title: type === 'in' ? 'Konfirmasi Absen Masuk' : 'Konfirmasi Absen Pulang',
+                text: 'Pastikan foto selfie dan lokasi GPS Anda sudah sesuai.',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Kirim Absen',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#ea580c'
+            });
+
+            if (!confirmRes.isConfirmed) return;
+
+            const formData = new FormData();
+            formData.append('type', type);
+            formData.append('latitude', userLat);
+            formData.append('longitude', userLng);
+            formData.append('photo', selfieBlob, `selfie-${Date.now()}.jpg`);
+
+            try {
+                const res = await fetch('/user/absen', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                await swalAlert(data.success ? 'success' : 'error', data.success ? 'Berhasil!' : 'Gagal Absen', data.message);
+                if (data.success) {
+                    if (type === 'in') {
+                        alreadyClockedIn = true;
+                        alreadyClockedOut = false;
+                    } else if (type === 'out') {
+                        alreadyClockedOut = true;
+                    }
+                    location.reload();
+                }
+            } catch (err) {
+                swalAlert('error', 'Kesalahan Jaringan', 'Gagal mengirim data absensi ke server.');
+            }
+        }
+
+        function setButtonState(btn, enabled, activeClasses, disabledClasses = 'bg-slate-300 text-slate-500 cursor-not-allowed') {
+            if (!btn) return;
+            btn.disabled = !enabled;
+            btn.className = enabled ? activeClasses : disabledClasses;
+        }
+
+        function syncAttendanceControls(currentTimeStr) {
+            const isTimeForOut = currentTimeStr >= clockOutLimit;
+            const btnOut = document.getElementById('btn-out');
+            const btnOutSub = document.getElementById('btn-out-sub');
+
+            // Tombol kamera/foto aktif jika:
+            // - Belum absen masuk, ATAU
+            // - Sudah absen masuk, belum absen pulang, dan waktu sudah >= jam pulang
+            const canUsePhoto = !alreadyClockedIn || (alreadyClockedIn && !alreadyClockedOut && isTimeForOut);
+
+            setButtonState(
+                btnOpenCam,
+                canUsePhoto,
+                'flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-lg text-xs font-semibold cursor-pointer',
+                'flex-1 bg-slate-300 text-slate-500 py-2 rounded-lg text-xs font-semibold cursor-not-allowed'
+            );
+
+            setButtonState(
+                btnCapturePhoto,
+                canUsePhoto,
+                'flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-xs font-semibold cursor-pointer',
+                'flex-1 bg-slate-300 text-slate-500 py-2 rounded-lg text-xs font-semibold cursor-not-allowed'
+            );
+
+            if (!canUsePhoto) {
+                stopCameraStream();
+                video.classList.add('hidden');
+            }
+
+            // Tombol Absen Pulang aktif hanya jika sudah absen masuk, belum absen pulang, dan waktu >= jam pulang
+            const canClockOut = alreadyClockedIn && !alreadyClockedOut && isTimeForOut;
+            if (btnOut) {
+                setButtonState(
+                    btnOut,
+                    canClockOut,
+                    'py-4 rounded-xl font-bold text-white shadow transition flex flex-col items-center justify-center bg-orange-600 hover:bg-orange-700 active:scale-95 cursor-pointer',
+                    'py-4 rounded-xl font-bold text-white shadow transition flex flex-col items-center justify-center bg-slate-300 text-slate-500 cursor-not-allowed'
+                );
+            }
+
+            if (btnOutSub) {
+                if (alreadyClockedOut) {
+                    btnOutSub.innerText = "<%= (todayAbsen && todayAbsen.clock_out) ? todayAbsen.clock_out : 'Selesai' %>";
+                } else if (!alreadyClockedIn) {
+                    btnOutSub.innerText = `Mulai ${clockOutLimit.slice(0, 5)}`;
+                } else {
+                    btnOutSub.innerText = isTimeForOut ? 'Siap Absen Pulang' : `Buka ${clockOutLimit.slice(0, 5)}`;
+                }
+            }
+        }
+
+        // Jam Live & Sinkronisasi Tombol Setiap Detik
+        setInterval(() => {
+            const now = new Date();
+            const currentTimeStr = now.toTimeString().split(' ')[0];
+            document.getElementById('live-clock').innerText = currentTimeStr;
+            document.getElementById('live-date').innerText = now.toLocaleDateString('id-ID', {
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+            });
+
+            syncAttendanceControls(currentTimeStr);
+        }, 1000);
+
+        // Sinkronkan jam dan tombol saat halaman dibuka.
+        syncAttendanceControls(new Date().toTimeString().split(' ')[0]);
+    </script>
+</body>
+</html>
